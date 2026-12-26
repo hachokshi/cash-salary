@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cash Salary"><meta name="theme-color" content="#1f4d3a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Upper Crust cash salary</title><style>
+body{font:14px system-ui,sans-serif;margin:0;background:#fff;color:#1d2521}header{background:#1f4d3a;color:#fff;padding:12px 16px}h1{margin:0;font-size:20px}h2{font-size:17px;margin:12px 0 6px}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#eef3ef;align-items:center}
+button,input,select{font:inherit;padding:6px 9px;border:1px solid #9bb0a4;border-radius:4px;background:#fff;color:#1d2521}button{cursor:pointer}button.m{background:#1f4d3a;color:#fff}
+main{padding:0 16px 24px;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #c5d0c9;padding:4px 6px;text-align:left}th{background:#dfe9e2}.r{text-align:right;font-variant-numeric:tabular-nums}
+td input{width:64px}tfoot td{font-weight:700}.sig,.po{display:none}dialog{border:1px solid #1f4d3a;border-radius:6px;background:#fff;color:#1d2521}dialog label{display:grid;margin-bottom:8px}#msg{color:#a12b1c;font-weight:600}
+@page{size:A4 landscape;margin:10mm}
+@media print{header,nav,.np{display:none!important}main{padding:0;overflow:visible}body{font-size:11px}.po,.sig{display:table-cell}p.po,div.po{display:block}.sig{width:130px}td{height:22px}td input{border:0;width:36px;padding:0}section+section{break-before:page}thead{display:table-header-group}tr{break-inside:avoid}}
+
+@media screen and (max-width:700px){button,input,select{font-size:16px;min-height:40px}table{width:max-content;min-width:100%}}
+header{padding-top:calc(12px + env(safe-area-inset-top))}body{padding-bottom:env(safe-area-inset-bottom)}
+</style></head><body>
+<header><h1>Upper Crust cash salary</h1></header>
+<nav><label>Month <input type="month" id="mo"></label><span id="days"></span><label>Location <select id="loc"></select></label>
+<button class="m" id="add">Add employee</button><button id="pm">Print master sheet</button><button id="pl">Print this location</button><button id="pa">Print all locations</button>
+<button id="bk">Save backup</button><label>Restore <input type="file" id="rs" accept=".json"></label><span id="msg"></span><span id="cols">Print columns: </span></nav><style id="hs"></style>
+<main id="out"></main>
+<dialog id="md" aria-labelledby="mh"><h2 id="mh">Prepare cash salary for which month?</h2><label>Month<select id="mm"></select></label><label>Year<select id="my"></select></label><button class="m" id="go">Calculate salary</button></dialog>
+<dialog id="dlg"><h2 id="dt"></h2><label>ID (automatic)<input id="fc" readonly></label><label>Name<input id="fn"></label><label>Department<input id="fd"></label><label>Designation<input id="ft"></label><label>Gross salary<input id="fg" type="number" min="0"></label><label>Location<select id="fl"></select></label><button class="m" id="save">Save employee</button> <button id="no">Cancel</button></dialog>
+<script>
+const SEED=[],KEY='ucCash1';
+let S={emp:SEED,att:{},rent:{}},view='master',edit=null,arm=null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),f=n=>n.toLocaleString('en-IN');
+try{const x=localStorage.getItem(KEY);if(x)S=JSON.parse(x)}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='This browser is not saving. Use Save backup.'}};
+const M=()=>$('mo').value,D=()=>{const[y,m]=M().split('-');return new Date(y,m,0).getDate()};
+const title=()=>new Date(M()+'-01T12:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
+const locs=()=>[...new Set(S.emp.map(e=>e.l))];
+const active=l=>S.emp.filter(e=>e.l===l&&(!e.from_||e.from_<=M())&&(!e.to||M()<e.to));
+const rec=e=>(S.att[M()]||{})[e.i]||{};
+function calc(e){const r=rec(e),p=r.p||0,w=r.w||0,x=r.x||0,g=r.g??e.g,u=p>0?4-w:0,t=p+w+u;return{p,w,x,g,u,t,net:Math.round((g/D()*t+x)/100)*100}}
+const sum=(a,k)=>a.reduce((s,e)=>s+calc(e)[k],0);
+function sheet(l){const a=active(l),inp=(e,k,v,max)=>`<input type="number" min="0" ${max?`max="${max}"`:''} step="${k=='x'?1:.5}" data-id="${e.i}" data-k="${k}" value="${rec(e)[k]??''}" aria-label="${k} ${esc(e.n)}">`;
+return `<section class="loc"><h2>${esc(l)}, ${title()}</h2><table><thead><tr><th class="np">Actions</th><th>ID</th><th>Name</th><th>Department</th><th>Designation</th><th class="r">Gross</th><th>Days worked</th><th>Week off</th><th class="r">Unused WO</th><th class="r">Total days</th><th>Extra ₹</th><th class="r">Net payment</th><th class="sig">Signature</th></tr></thead><tbody>`+a.map(e=>{const c=calc(e);return `<tr><td class="np"><button data-ed="${e.i}">Edit</button> <button data-del="${e.i}">${arm===e.i?'Confirm delete':'Delete'}</button></td><td>${esc(e.c)}</td><td>${esc(e.n)}</td><td>${esc(e.d)}</td><td>${esc(e.t)}</td><td class="r">${f(c.g)}</td><td>${inp(e,'p',0,D())}</td><td>${inp(e,'w',0,4)}</td><td class="r" id="u${e.i}">${c.u}</td><td class="r" id="t${e.i}">${c.t}</td><td>${inp(e,'x')}</td><td class="r" id="n${e.i}">${f(c.net)}</td><td class="sig"></td></tr>`}).join('')+`</tbody><tfoot><tr><td class="np"></td><td></td><td>Total (${a.length})</td><td></td><td></td><td class="r">${f(sum(a,'g'))}</td><td></td><td></td><td></td><td></td><td></td><td class="r" data-tot="${esc(l)}">${f(sum(a,'net'))}</td><td class="sig"></td></tr></tfoot></table></section>`}
+function master(){let n=0,g=0,c=0;const rows=locs().map((l,i)=>{const a=active(l),G=sum(a,'g'),N=sum(a,'net');n+=a.length;g+=G;c+=N;return `<tr><td>${i+1}</td><td>${esc(l)}</td><td class="r">${a.length}</td><td class="r">${f(G)}</td><td class="r">${f(N)}</td></tr>`}).join('');
+const o=Object.entries(S.rent),R=o.reduce((s,x)=>s+x[1],0);
+return `<section class="master"><h2>Master sheet of cash salary, ${title()}</h2><table><thead><tr><th>S.No</th><th>Unit</th><th class="r">Employees</th><th class="r">Gross</th><th class="r">Cash payable</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><td>Total cash salary</td><td class="r">${n}</td><td class="r">${f(g)}</td><td class="r">${f(c)}</td></tr></tfoot></table><h2>Rent and other cash</h2><table><tbody>${o.map(([k,v],i)=>`<tr><td>${esc(k)}</td><td class="r"><input type="number" style="width:110px" data-rent="${i}" value="${v}" aria-label="${esc(k)}"></td></tr>`).join('')}</tbody><tfoot><tr><td>Grand total cash</td><td class="r">${f(c+R)}</td></tr></tfoot></table></section>`}
+function draw(){const L=locs();$('loc').innerHTML='<option value="master">Master sheet</option>'+L.map(l=>`<option>${esc(l)}</option>`).join('');if(view!='master'&&!L.includes(view))view='master';$('loc').value=view;$('days').textContent=D()+' days';$('pl').disabled=view=='master';$('out').innerHTML=view=='master'?master():sheet(view)}
+$('out').onchange=ev=>{const t=ev.target,v=Math.max(0,+t.value||0);$('msg').textContent='';
+if(t.dataset.rent!=null){S.rent[Object.keys(S.rent)[t.dataset.rent]]=v;store();draw();return}
+const e=S.emp.find(e=>e.i==t.dataset.id),k=t.dataset.k;if(!e)return;const m=S.att[M()]||(S.att[M()]={}),r=m[e.i]||(m[e.i]={g:e.g});
+let n=v;if(k=='w'&&n>4){n=4;$('msg').textContent='Week off cannot be more than 4.'}
+const max=D()-(k=='p'?r.w||0:r.p||0);if(k!='x'&&n>max){n=max;$('msg').textContent=`Days worked plus week off cannot exceed ${D()}.`}
+if(t.value==='')delete r[k];else{r[k]=n;t.value=n}store();const c=calc(e);$('u'+e.i).textContent=c.u;$('t'+e.i).textContent=c.t;$('n'+e.i).textContent=f(c.net);document.querySelector('[data-tot]').textContent=f(sum(active(e.l),'net'))};
+function nextId(l){const s=(S.emp.find(x=>x.l===l)||{c:'EMP01'}).c,m=s.match(/^(\D*)(\d+)$/),pre=m?m[1]:'EMP';
+const n=Math.max(0,...S.emp.map(e=>{const k=String(e.c).match(/^(\D*)(\d+)$/);return k&&k[1]===pre?+k[2]:0}))+1;
+return pre+String(n).padStart(pre==='MPBPG'?2:1,'0')}
+$('fl').onchange=()=>{if(!edit)$('fc').value=nextId($('fl').value)};
+function form(e){edit=e;$('dt').textContent=e?'Edit employee':'Add employee';['c','n','d','t','g'].forEach(k=>$('f'+k).value=e?e[k]:'');const L=[...new Set([...locs()])];$('fl').innerHTML=L.map(l=>`<option>${esc(l)}</option>`).join('');$('fl').value=e?e.l:view!='master'?view:L[0];if(!e)$('fc').value=nextId($('fl').value);$('dlg').showModal()}
+$('out').onclick=ev=>{const b=ev.target.dataset;if(b.ed)form(S.emp.find(e=>e.i==b.ed));if(b.del){const id=+b.del;if(arm!==id){arm=id}else{S.emp.find(e=>e.i===id).to=M();arm=null;store()}draw()}};
+$('add').onclick=()=>form(null);$('no').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{const o={};['c','n','d','t','l'].forEach(k=>o[k]=$('f'+k).value.trim());o.g=+$('fg').value;if(!o.n||!(o.g>0)){alert('Enter a name and a gross salary.');return}
+if(edit){Object.assign(edit,o);const r=(S.att[M()]||{})[edit.i];if(r)r.g=o.g}else S.emp.push({...o,i:Math.max(0,...S.emp.map(e=>e.i))+1,from_:M(),to:''});view=o.l;store();$('dlg').close();draw()};
+const COLS=[['ID',2],['Department',4],['Designation',5],['Gross',6],['Days worked',7],['Week off',8],['Unused WO',9],['Total days',10],['Extra',11],['Signature',13]];
+function hideCss(){const H=S.hide||[];$('hs').textContent='@media print{'+H.map(k=>`.loc tr>:nth-child(${k}){display:none!important}`+(k==6?'.master table:first-of-type tr>:nth-child(4){display:none}':'')).join('')+'}'}
+COLS.forEach(([name,k])=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!(S.hide||[]).includes(k);c.onchange=()=>{S.hide=(S.hide||[]).filter(x=>x!==k);if(!c.checked)S.hide.push(k);store();hideCss()};l.append(c,' '+name+' ');$('cols').append(l)});
+$('mo').onchange=()=>{arm=null;$('msg').textContent='';if(/^\d{4}-(0[1-9]|1[0-2])$/.test(M()))draw();else{$('mo').value='';askMonth()}};$('loc').onchange=()=>{view=$('loc').value;arm=null;draw()};
+const print=h=>{$('out').innerHTML=h;window.print()};
+$('pm').onclick=()=>{view='master';draw();window.print()};$('pl').onclick=()=>window.print();
+$('pa').onclick=()=>print(locs().filter(l=>active(l).length).map(sheet).join(''));
+window.onafterprint=draw;
+$('bk').onclick=()=>{const F=new File([JSON.stringify(S)],'cash-salary-backup-'+M()+'.json',{type:'application/json'});if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[F]})){navigator.share({files:[F]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='cash-salary-backup-'+M()+'.json';a.click()};
+$('rs').onchange=async()=>{try{const x=JSON.parse(await $('rs').files[0].text());if(!Array.isArray(x.emp)||!x.att||!x.rent)throw 0;S=x;store();draw();hideCss();[...$('cols').querySelectorAll('input')].forEach((c,n)=>c.checked=!(S.hide||[]).includes(COLS[n][1]));$('msg').textContent='Backup restored.'}catch(e){$('msg').textContent='That file is not a salary backup.'}$('rs').value=''};
+const now=new Date();
+for(let i=0;i<12;i++)$('mm').add(new Option(new Date(2000,i,1).toLocaleString('en-IN',{month:'long'}),String(i+1).padStart(2,'0')));
+for(let y=2025;y<=now.getFullYear()+2;y++)$('my').add(new Option(y,y));
+function askMonth(){$('out').innerHTML='';$('days').textContent='';$('mm').value=String(now.getMonth()+1).padStart(2,'0');$('my').value=now.getFullYear();$('md').showModal()}
+$('md').oncancel=ev=>ev.preventDefault();
+$('md').onclose=()=>{if(!M())askMonth()};
+$('go').onclick=()=>{$('mo').value=$('my').value+'-'+$('mm').value;$('md').close();draw()};
+hideCss();askMonth();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+</script></body></html>
